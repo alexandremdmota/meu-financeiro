@@ -146,13 +146,33 @@ function renderDashboard(){const m=$('dashMonth').value||monthNow(), list=transa
 function drawComparison(inc,out){const c=$('comparisonChart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);const max=Math.max(inc,out,1),base=h-35,scale=(h-75)/max;ctx.strokeStyle='#dce4ec';ctx.beginPath();ctx.moveTo(45,base);ctx.lineTo(w-20,base);ctx.stroke();const vals=[{v:inc,label:'Entradas',color:'#16834a',x:w*.32},{v:out,label:'Despesas',color:'#c24141',x:w*.66}];vals.forEach(o=>{const bh=o.v*scale;ctx.fillStyle=o.color;ctx.fillRect(o.x-48,base-bh,96,bh);ctx.fillStyle='#34465a';ctx.textAlign='center';ctx.font='14px system-ui';ctx.fillText(o.label,o.x,base+22);ctx.font='12px system-ui';ctx.fillText(money(o.v),o.x,Math.max(18,base-bh-9))})}
 $('dashMonth').value=monthNow();$('dashMonth').addEventListener('change',renderDashboard);$('filterMonth').value=monthNow();$('exportMonth').value=monthNow();
 function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function exportJSON(){const data={app:'Meu Financeiro',version:1,exportedAt:new Date().toISOString(),transactions,recurrences};download(`meu-financeiro-backup-${today()}.json`,new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))}
+function exportJSON(){const data={app:'Meu Financeiro',version:1,exportedAt:new Date().(),transactions,recurrences};download(`meu-financeiro-backup-${today()}.json`,new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))}
 function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 function exportCSV(monthOnly=false){const m=$('exportMonth').value;const list=[...transactions].filter(t=>!monthOnly||t.date.startsWith(m)).sort((a,b)=>a.date.localeCompare(b.date));const rows=[['Data','Tipo','Descrição','Categoria','Classificação','Estabelecimento','Detalhes','Valor'],...list.map(t=>[formatDate(t.date),t.type==='income'?'Entrada':'Despesa',t.description,t.category,t.kind==='fixed'?'Fixa':t.kind==='variable'?'Variável':'',t.merchant,t.details,t.amount.toFixed(2).replace('.',',')])];const csv='\\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\\r\\n');download(`lancamentos-${monthOnly?m:'completo'}.csv`,new Blob([csv],{type:'text/csv;charset=utf-8'}))}
 $('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.transactions)||!Array.isArray(data.recurrences))throw Error('Formato de backup inválido.');if(!confirm(`Importar ${data.transactions.length} lançamentos? Registros com o mesmo ID serão atualizados; os demais serão preservados.`))return;for(const t of data.transactions){if(t.id&&t.date&&Number(t.amount)>0)await put(STORE,t)}for(const r of data.recurrences){if(r.id)await put(REC,r)}await refresh();alert('Backup restaurado com sucesso!')}catch(err){alert('Não foi possível importar o arquivo: '+err.message)}finally{e.target.value=''}});
 async function toggleRec(id){const r=recurrences.find(x=>x.id===id);if(!r)return;r.active=!r.active;await put(REC,r);await refresh()}
 function renderBackup(){$('recurringList').innerHTML=recurrences.length?recurrences.map(r=>`<div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${esc(r.description)}</b><br><small class="muted">${esc(r.category)} • ${money(r.amount)} • dia ${r.day}</small></div><button class="${r.active?'secondary':'danger'}" onclick="toggleRec('${r.id}')">${r.active?'Desativar':'Ativar'}</button></div>`).join(''):'<div class="empty">Nenhuma recorrência cadastrada.</div>';$('dataInfo').textContent=`${transactions.length} lançamentos e ${recurrences.length} recorrências armazenados neste navegador.`}
-async function generateRecurring(){const current=monthNow();for(const r of recurrences.filter(x=>x.active)){const start=new Date(r.startMonth+'-01T00:00:00');const end=new Date(current+'-01T00:00:00');let cursor=new Date(start);while(cursor<=end){const ym=cursor.toISOString().slice(0,7);if(ym>=r.startMonth){const exists=transactions.some(t=>t.recurrenceId===r.id&&t.date.startsWith(ym));if(!exists){const lastDay=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate();const day=Math.min(r.day,lastDay);await put(STORE,{id:uid(),type:'expense',date:`${ym}-${String(day).padStart(2,'0')}`,description:r.description,amount:r.amount,category:r.category,kind:r.kind,merchant:r.merchant,details:r.details,recurrenceId:r.id,createdAt:new Date().toISOString()})}}cursor.setMonth(cursor.getMonth()+1)}}}
+async function generateRecurring(){
+  const [curY,curM]=monthNow().split('-').map(Number);
+  const curIdx=curY*12+(curM-1);
+  for(const r of recurrences.filter(x=>x.active && x.startMonth)){
+    const [stY,stM]=String(r.startMonth).split('-').map(Number);
+    if(!stY||!stM)continue;
+    let idx=stY*12+(stM-1);
+    while(idx<=curIdx){
+      const y=Math.floor(idx/12);
+      const m=(idx%12)+1;
+      const ym=`${y}-${String(m).padStart(2,'0')}`;
+      const exists=transactions.some(t=>t.recurrenceId===r.id&&t.date&&t.date.startsWith(ym));
+      if(!exists){
+        const lastDay=new Date(y,m,0).getDate();
+        const day=Math.min(Math.max(Number(r.day)||1,1),lastDay);
+        await put(STORE,{id:uid(),type:'expense',date:`${ym}-${String(day).padStart(2,'0')}`,description:r.description,amount:r.amount,category:r.category,kind:r.kind,merchant:r.merchant,details:r.details,recurrenceId:r.id,createdAt:new Date().()});
+      }
+      idx++;
+    }
+  }
+}
 async function init(){try{db=await openDB();$('storageStatus').textContent='✓ Dados salvos neste navegador';$('date').value=today();populateCategories();await refresh();await generateRecurring();await refresh();updateFilterCats();}catch(e){$('storageStatus').textContent='Falha no armazenamento';alert('Não foi possível iniciar o banco de dados local. Tente abrir em um navegador atualizado.')}}
 init();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
