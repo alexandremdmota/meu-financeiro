@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17324d">
+<title>Meu Financeiro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--navy:#17324d;--blue:#2563eb;--green:#16834a;--red:#c24141;--bg:#f3f6fa;--card:#fff;--ink:#172536;--muted:#667789;--line:#e2e8f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{background:var(--navy);color:#fff;padding:22px max(18px,calc((100% - 1120px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+header h1{font-size:22px;margin:0}header p{margin:3px 0 0;color:#cbd8e5;font-size:13px}
+main{max-width:1120px;margin:22px auto;padding:0 16px 40px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+button,.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--blue);color:#fff;font-weight:650;cursor:pointer;font-size:14px}
+button.secondary{background:#e8eef5;color:var(--navy)}button.danger{background:#fff0f0;color:var(--red)}button:disabled{opacity:.5;cursor:not-allowed}
+.tab.active{background:var(--navy);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:17px;box-shadow:0 2px 8px #1c355008}
+.metric small{display:block;color:var(--muted);font-weight:600}.metric strong{display:block;font-size:24px;margin-top:6px;font-variant-numeric:tabular-nums}
+.green{color:var(--green)}.red{color:var(--red)}.muted{color:var(--muted)}
+.section{margin-top:18px}.section h2{font-size:18px;margin:0 0 12px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.between{justify-content:space-between}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{font-size:13px;color:#46586a;font-weight:650;display:flex;flex-direction:column;gap:5px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid #bfdbfe;border-color:var(--blue)}
+.full{grid-column:1/-1}.actions{display:flex;gap:8px;flex-wrap:wrap}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+td.amount{text-align:right;font-weight:700;white-space:nowrap}.table-wrap{overflow-x:auto}
+.pill{font-size:11px;padding:3px 8px;border-radius:20px;background:#edf2f7;color:#4b5d70;white-space:nowrap}
+.pill.fixed{background:#eaf2ff;color:#2454a6}.pill.variable{background:#fff4e5;color:#975a13}
+.barlist{display:grid;gap:11px}.barrow{display:grid;grid-template-columns:125px 1fr 100px;gap:9px;align-items:center;font-size:13px}.track{height:10px;background:#edf1f5;border-radius:20px;overflow:hidden}.fill{height:100%;border-radius:20px;background:#2563eb}
+canvas{width:100%;height:220px;display:block}
+.notice{background:#fff8e8;border:1px solid #f1dfb6;color:#73551d;border-radius:11px;padding:12px;font-size:13px}
+.empty{text-align:center;color:var(--muted);padding:24px}
+.hidden{display:none!important}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:25px}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}main{margin-top:14px}form{grid-template-columns:1fr}.full{grid-column:auto}.barrow{grid-template-columns:95px 1fr 82px;font-size:12px}}
+@media(max-width:390px){.metric strong{font-size:20px}.grid{gap:9px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header><div><h1>Meu Financeiro</h1><p>Controle simples das entradas e despesas</p></div><div class="row"><span id="storageStatus" style="font-size:12px;color:#d8e5f1">Armazenamento local</span></div></header>
+<main>
+<nav>
+<button class="tab active" data-tab="dashboard">Visão geral</button>
+<button class="tab secondary" data-tab="transactions">Lançamentos</button>
+<button class="tab secondary" data-tab="new">Novo lançamento</button>
+<button class="tab secondary" data-tab="backup">Backup e exportação</button>
+</nav>
+
+<section id="dashboard">
+ <div class="row between section"><div><h2>Resumo financeiro</h2><div class="muted" style="font-size:13px">Consulte o resultado por mês</div></div><label style="min-width:170px">Mês de referência<input type="month" id="dashMonth"></label></div>
+ <div class="grid section">
+  <div class="card metric"><small>Entradas</small><strong class="green" id="totalIncome">R$ 0,00</strong></div>
+  <div class="card metric"><small>Despesas</small><strong class="red" id="totalExpense">R$ 0,00</strong></div>
+  <div class="card metric"><small>Saldo do mês</small><strong id="monthBalance">R$ 0,00</strong></div>
+  <div class="card metric"><small>Saldo acumulado</small><strong id="totalBalance">R$ 0,00</strong></div>
+ </div>
+ <div class="two section">
+  <div class="card"><h2>Entradas x despesas</h2><canvas id="comparisonChart" width="600" height="240" aria-label="Gráfico de entradas e despesas"></canvas></div>
+  <div class="card"><h2>Despesas por categoria</h2><div id="categoryBars" class="barlist"><div class="empty">Sem despesas neste mês.</div></div></div>
+ </div>
+ <div class="card section"><div class="row between"><h2>Últimos lançamentos</h2><button class="secondary" onclick="showTab('transactions')">Ver todos</button></div><div id="recentTable"></div></div>
+</section>
+
+<section id="transactions" class="hidden">
+ <div class="row between section"><div><h2>Lançamentos</h2><div class="muted" style="font-size:13px">Consulte, filtre, edite ou exclua movimentações.</div></div><button onclick="showTab('new')">+ Novo lançamento</button></div>
+ <div class="card section">
+  <div class="row">
+   <label style="min-width:150px;flex:1">Mês<input type="month" id="filterMonth"></label>
+   <label style="min-width:140px;flex:1">Tipo<select id="filterType"><option value="">Todos</option><option value="income">Entradas</option><option value="expense">Despesas</option></select></label>
+   <label style="min-width:150px;flex:1">Categoria<select id="filterCategory"><option value="">Todas</option></select></label>
+   <label style="min-width:160px;flex:1">Buscar<input id="filterSearch" placeholder="Descrição ou estabelecimento"></label>
+  </div>
+  <div id="transactionsTable" class="section"></div>
+ </div>
+</section>
+
+<section id="new" class="hidden">
+ <div class="section"><h2 id="formTitle">Novo lançamento</h2><p class="muted" style="font-size:13px">Informe os dados da entrada ou despesa.</p></div>
+ <div class="card section">
+  <form id="transactionForm">
+   <input type="hidden" id="editId">
+   <label>Tipo<select id="type" required><option value="income">Entrada</option><option value="expense">Despesa</option></select></label>
+   <label>Data<input type="date" id="date" required></label>
+   <label>Descrição<input id="description" maxlength="100" placeholder="Ex.: Salário, conta de luz, supermercado" required></label>
+   <label>Valor (R$)<input id="amount" type="number" min="0.01" step="0.01" placeholder="0,00" required></label>
+   <label>Categoria<select id="category" required></select></label>
+   <label id="kindWrap">Tipo de despesa<select id="kind"><option value="fixed">Fixa / mensal</option><option value="variable">Casual / variável</option></select></label>
+   <label id="merchantWrap">Estabelecimento / onde gastou<input id="merchant" maxlength="80" placeholder="Ex.: Supermercado, farmácia"></label>
+   <label id="detailsWrap" class="full">Detalhes da compra (opcional)<textarea id="details" rows="2" maxlength="500" placeholder="Ex.: arroz, feijão, leite e produtos de limpeza"></textarea></label>
+   <label id="recurringWrap" class="full"><span><input type="checkbox" id="recurring" style="width:auto;margin-right:7px">Repetir esta despesa automaticamente nos próximos meses</span><small class="muted">A despesa será criada uma vez por mês, no mesmo dia, até você desativar a recorrência.</small></label>
+   <div class="full actions"><button type="submit" id="saveBtn">Salvar lançamento</button><button type="button" class="secondary" onclick="resetForm();showTab('transactions')">Cancelar</button></div>
+  </form>
+ </div>
+</section>
+
+<section id="backup" class="hidden">
+ <div class="section"><h2>Backup e exportação</h2><p class="muted" style="font-size:13px">Guarde uma cópia dos seus dados e abra suas movimentações em uma planilha.</p></div>
+ <div class="two section">
+  <div class="card"><h2>Backup completo</h2><p class="muted">O arquivo JSON inclui lançamentos e configurações de recorrência.</p><div class="actions"><button onclick="exportJSON()">Baixar backup JSON</button><label class="btn secondary" style="cursor:pointer">Restaurar backup JSON<input id="importFile" type="file" accept=".json,application/json" hidden></label></div></div>
+  <div class="card"><h2>Exportar planilha</h2><p class="muted">CSV compatível com Excel, incluindo data, tipo, categoria, descrição, valor e detalhes.</p><div class="actions"><button onclick="exportCSV()">Exportar todos os lançamentos CSV</button><button class="secondary" onclick="exportCSV(true)">Exportar mês selecionado</button></div><label style="margin-top:12px">Mês para exportação<input type="month" id="exportMonth"></label></div>
+ </div>
+ <div class="notice section"><b>Importante:</b> os dados ficam neste navegador e dispositivo. Faça backups regularmente e guarde o arquivo em outro local, como computador, pendrive ou nuvem. Limpar os dados do navegador pode apagar seus lançamentos.</div>
+ <div class="card section"><h2>Recorrências ativas</h2><div id="recurringList"></div></div>
+ <div class="card section"><h2>Dados armazenados</h2><div id="dataInfo" class="muted">Carregando...</div></div>
+</section>
+<footer>Meu Financeiro • Seus dados permanecem no seu dispositivo.</footer>
+</main>
+<script>
+const DB_NAME='MeuFinanceiroDB', DB_VERSION=1, STORE='transactions', REC='recurrences';
+const incomeCats=['Salário','Adiantamento','Décimo terceiro','Bônus / PLR','Renda extra','Reembolso','Outros recebimentos'];
+const expenseCats=['Moradia','Energia elétrica','Água','Telefone / Internet','Condomínio','Aluguel','Empréstimos','Escola','Supermercado','Farmácia','Combustível','Restaurante','Compras pessoais','Lazer','Transporte','Saúde','Manutenção','Outras despesas'];
+let db, transactions=[], recurrences=[];
+const $=id=>document.getElementById(id);
+const today=()=>new Date().toISOString().slice(0,10);
+const monthNow=()=>today().slice(0,7);
+const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,DB_VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(STORE)){const s=d.createObjectStore(STORE,{keyPath:'id'});s.createIndex('date','date')}if(!d.objectStoreNames.contains(REC))d.createObjectStore(REC,{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function all(store){return new Promise((resolve,reject)=>{const r=db.transaction(store,'readonly').objectStore(store).getAll();r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
+function put(store,obj){return new Promise((resolve,reject)=>{const t=db.transaction(store,'readwrite');t.objectStore(store).put(obj);t.oncomplete=resolve;t.onerror=()=>reject(t.error)})}
+function del(store,id){return new Promise((resolve,reject)=>{const t=db.transaction(store,'readwrite');t.objectStore(store).delete(id);t.oncomplete=resolve;t.onerror=()=>reject(t.error)})}
+async function refresh(){transactions=await all(STORE);recurrences=await all(REC);renderAll()}
+function showTab(name){document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!==name));document.querySelectorAll('.tab').forEach(b=>{const active=b.dataset.tab===name;b.classList.toggle('active',active);b.classList.toggle('secondary',!active)});if(name==='transactions')renderTransactions();if(name==='backup')renderBackup();if(name==='dashboard')renderDashboard()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+function populateCategories(){const type=$('type').value, cats=type==='income'?incomeCats:expenseCats;$('category').innerHTML=cats.map(c=>`<option>${esc(c)}</option>`).join('');toggleExpenseFields()}
+function toggleExpenseFields(){const expense=$('type').value==='expense';['kindWrap','merchantWrap','detailsWrap','recurringWrap'].forEach(id=>$(id).classList.toggle('hidden',!expense))}
+$('type').addEventListener('change',populateCategories);
+function resetForm(){ $('transactionForm').reset();$('editId').value='';$('date').value=today();$('formTitle').textContent='Novo lançamento';$('saveBtn').textContent='Salvar lançamento';$('type').value='income';populateCategories()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('transactionForm').addEventListener('submit',async e=>{e.preventDefault();const id=$('editId').value||uid(), type=$('type').value, existing=transactions.find(t=>t.id===id);const item={id,type,date:$('date').value,description:$('description').value.trim(),amount:Math.round(Number($('amount').value)*100)/100,category:$('category').value,kind:type==='expense'?$ ('kind').value:'',merchant:type==='expense'?$('merchant').value.trim():'',details:type==='expense'?$('details').value.trim():'',createdAt:existing?.createdAt||new Date().toISOString(),recurrenceId:existing?.recurrenceId||null};if(!item.date||!item.description||item.amount<=0)return alert('Confira a data, descrição e valor.');await put(STORE,item);
+ if(type==='expense'&&$('recurring').checked&&!existing){const rec={id:uid(),description:item.description,amount:item.amount,category:item.category,kind:item.kind,merchant:item.merchant,details:item.details,day:Number(item.date.slice(8,10)),startMonth:item.date.slice(0,7),active:true,createdAt:new Date().toISOString()};await put(REC,rec);item.recurrenceId=rec.id;await put(STORE,item)}
+ resetForm();await refresh();showTab('transactions');alert('Lançamento salvo com sucesso!')});
+function editTransaction(id){const t=transactions.find(x=>x.id===id);if(!t)return;showTab('new');$('editId').value=t.id;$('type').value=t.type;populateCategories();$('date').value=t.date;$('description').value=t.description;$('amount').value=t.amount;$('category').value=t.category;$('kind').value=t.kind||'fixed';$('merchant').value=t.merchant||'';$('details').value=t.details||'';$('recurring').checked=false;$('formTitle').textContent='Editar lançamento';$('saveBtn').textContent='Salvar alterações'}
+async function deleteTransaction(id){if(!confirm('Excluir este lançamento? Esta ação não pode ser desfeita.'))return;await del(STORE,id);await refresh()}
+function tableHTML(list){if(!list.length)return '<div class="empty">Nenhum lançamento encontrado.</div>';return `<div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Tipo</th><th style="text-align:right">Valor</th><th>Ações</th></tr></thead><tbody>${list.map(t=>`<tr><td>${formatDate(t.date)}</td><td><b>${esc(t.description)}</b>${t.merchant?`<br><small class="muted">${esc(t.merchant)}</small>`:''}${t.details?`<br><small class="muted">${esc(t.details)}</small>`:''}</td><td>${esc(t.category)}</td><td><span class="pill ${t.kind||''}">${t.type==='income'?'Entrada':t.kind==='fixed'?'Fixa':'Variável'}</span></td><td class="amount ${t.type==='income'?'green':'red'}">${t.type==='income'?'+':'−'} ${money(t.amount)}</td><td><div class="actions"><button class="secondary" onclick="editTransaction('${t.id}')">Editar</button><button class="danger" onclick="deleteTransaction('${t.id}')">Excluir</button></div></td></tr>`).join('')}</tbody></table></div>`}
+function formatDate(s){if(!s)return '';const [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function renderTransactions(){const month=$('filterMonth').value,type=$('filterType').value,cat=$('filterCategory').value,q=$('filterSearch').value.toLowerCase();const list=transactions.filter(t=>(!month||t.date.startsWith(month))&&(!type||t.type===type)&&(!cat||t.category===cat)&&(!q||[t.description,t.merchant,t.details].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date));$('transactionsTable').innerHTML=tableHTML(list)}
+['filterMonth','filterType','filterCategory','filterSearch'].forEach(id=>$(id).addEventListener('input',renderTransactions));
+function updateFilterCats(){const cats=[...new Set(transactions.map(t=>t.category))].sort();$('filterCategory').innerHTML='<option value="">Todas</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join('')}
+function renderDashboard(){const m=$('dashMonth').value||monthNow(), list=transactions.filter(t=>t.date.startsWith(m)), inc=list.filter(t=>t.type==='income').reduce((a,t)=>a+t.amount,0),out=list.filter(t=>t.type==='expense').reduce((a,t)=>a+t.amount,0),allBal=transactions.reduce((a,t)=>a+(t.type==='income'?t.amount:-t.amount),0);$('totalIncome').textContent=money(inc);$('totalExpense').textContent=money(out);$('monthBalance').textContent=money(inc-out);$('monthBalance').className=inc>=out?'green':'red';$('totalBalance').textContent=money(allBal);$('totalBalance').className=allBal>=0?'green':'red';drawComparison(inc,out);const groups={};list.filter(t=>t.type==='expense').forEach(t=>groups[t.category]=(groups[t.category]||0)+t.amount);const sorted=Object.entries(groups).sort((a,b)=>b[1]-a[1]);$('categoryBars').innerHTML=sorted.length?sorted.map(([k,v])=>`<div class="barrow"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${Math.max(2,v/Math.max(...sorted.map(x=>x[1]))*100)}%"></div></div><b style="text-align:right">${money(v)}</b></div>`).join(''):'<div class="empty">Sem despesas neste mês.</div>';const recent=[...transactions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5);$('recentTable').innerHTML=tableHTML(recent)}
+function drawComparison(inc,out){const c=$('comparisonChart'),ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);const max=Math.max(inc,out,1),base=h-35,scale=(h-75)/max;ctx.strokeStyle='#dce4ec';ctx.beginPath();ctx.moveTo(45,base);ctx.lineTo(w-20,base);ctx.stroke();const vals=[{v:inc,label:'Entradas',color:'#16834a',x:w*.32},{v:out,label:'Despesas',color:'#c24141',x:w*.66}];vals.forEach(o=>{const bh=o.v*scale;ctx.fillStyle=o.color;ctx.fillRect(o.x-48,base-bh,96,bh);ctx.fillStyle='#34465a';ctx.textAlign='center';ctx.font='14px system-ui';ctx.fillText(o.label,o.x,base+22);ctx.font='12px system-ui';ctx.fillText(money(o.v),o.x,Math.max(18,base-bh-9))})}
+$('dashMonth').value=monthNow();$('dashMonth').addEventListener('change',renderDashboard);$('filterMonth').value=monthNow();$('exportMonth').value=monthNow();
+function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function exportJSON(){const data={app:'Meu Financeiro',version:1,exportedAt:new Date().toISOString(),transactions,recurrences};download(`meu-financeiro-backup-${today()}.json`,new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))}
+function csvCell(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
+function exportCSV(monthOnly=false){const m=$('exportMonth').value;const list=[...transactions].filter(t=>!monthOnly||t.date.startsWith(m)).sort((a,b)=>a.date.localeCompare(b.date));const rows=[['Data','Tipo','Descrição','Categoria','Classificação','Estabelecimento','Detalhes','Valor'],...list.map(t=>[formatDate(t.date),t.type==='income'?'Entrada':'Despesa',t.description,t.category,t.kind==='fixed'?'Fixa':t.kind==='variable'?'Variável':'',t.merchant,t.details,t.amount.toFixed(2).replace('.',',')])];const csv='\\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\\r\\n');download(`lancamentos-${monthOnly?m:'completo'}.csv`,new Blob([csv],{type:'text/csv;charset=utf-8'}))}
+$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.transactions)||!Array.isArray(data.recurrences))throw Error('Formato de backup inválido.');if(!confirm(`Importar ${data.transactions.length} lançamentos? Registros com o mesmo ID serão atualizados; os demais serão preservados.`))return;for(const t of data.transactions){if(t.id&&t.date&&Number(t.amount)>0)await put(STORE,t)}for(const r of data.recurrences){if(r.id)await put(REC,r)}await refresh();alert('Backup restaurado com sucesso!')}catch(err){alert('Não foi possível importar o arquivo: '+err.message)}finally{e.target.value=''}});
+async function toggleRec(id){const r=recurrences.find(x=>x.id===id);if(!r)return;r.active=!r.active;await put(REC,r);await refresh()}
+function renderBackup(){$('recurringList').innerHTML=recurrences.length?recurrences.map(r=>`<div class="row between" style="padding:9px 0;border-bottom:1px solid var(--line)"><div><b>${esc(r.description)}</b><br><small class="muted">${esc(r.category)} • ${money(r.amount)} • dia ${r.day}</small></div><button class="${r.active?'secondary':'danger'}" onclick="toggleRec('${r.id}')">${r.active?'Desativar':'Ativar'}</button></div>`).join(''):'<div class="empty">Nenhuma recorrência cadastrada.</div>';$('dataInfo').textContent=`${transactions.length} lançamentos e ${recurrences.length} recorrências armazenados neste navegador.`}
+async function generateRecurring(){const current=monthNow();for(const r of recurrences.filter(x=>x.active)){const start=new Date(r.startMonth+'-01T00:00:00');const end=new Date(current+'-01T00:00:00');let cursor=new Date(start);while(cursor<=end){const ym=cursor.toISOString().slice(0,7);if(ym>=r.startMonth){const exists=transactions.some(t=>t.recurrenceId===r.id&&t.date.startsWith(ym));if(!exists){const lastDay=new Date(cursor.getFullYear(),cursor.getMonth()+1,0).getDate();const day=Math.min(r.day,lastDay);await put(STORE,{id:uid(),type:'expense',date:`${ym}-${String(day).padStart(2,'0')}`,description:r.description,amount:r.amount,category:r.category,kind:r.kind,merchant:r.merchant,details:r.details,recurrenceId:r.id,createdAt:new Date().toISOString()})}}cursor.setMonth(cursor.getMonth()+1)}}}
+async function init(){try{db=await openDB();$('storageStatus').textContent='✓ Dados salvos neste navegador';$('date').value=today();populateCategories();await refresh();await generateRecurring();await refresh();updateFilterCats();}catch(e){$('storageStatus').textContent='Falha no armazenamento';alert('Não foi possível iniciar o banco de dados local. Tente abrir em um navegador atualizado.')}}
+init();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "Meu Financeiro",
+  "short_name": "Financeiro",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#17324d",
+  "description": "Controle pessoal de entradas e despesas",
+  "icons": []
+}
